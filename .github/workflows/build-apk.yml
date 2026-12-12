@@ -9,7 +9,7 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
-      - run: unzip -q teranova-apk.zip -d project
+      - run: unzip -q "$(find . -iname "*apk*.zip" | head -n 1)" -d project
       - run: bash project/vendor.sh project/app/src/main/assets
       - run: gradle -p project assembleDebug
       - uses: actions/upload-artifact@v4
