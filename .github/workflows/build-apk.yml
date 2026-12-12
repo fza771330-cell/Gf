@@ -1,4 +1,4 @@
-name: Auto Extract & Build APK
+name: Build APK Tanpa gradlew
 
 on:
   push:
@@ -19,15 +19,17 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Ekstrak file ZIP otomatis
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Ekstrak file ZIP
         run: |
           mkdir -p extracted_project
           ZIP_FILE=$(find . -maxdepth 2 -name "*.zip" | head -n 1)
           if [ -z "$ZIP_FILE" ]; then
-            echo "File .zip tidak ditemukan di repository!"
+            echo "File .zip tidak ditemukan!"
             exit 1
           fi
-          echo "Mengekstrak: $ZIP_FILE"
           unzip -o "$ZIP_FILE" -d extracted_project
 
       - name: Build Debug APK
@@ -36,16 +38,15 @@ jobs:
           ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
         run: |
           yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null 2>&1 || true
-          GRADLEW_PATH=$(find extracted_project -name "gradlew" | head -n 1)
-          if [ -z "$GRADLEW_PATH" ]; then
-            echo "File gradlew tidak ditemukan di dalam zip! Pastikan isi zip adalah proyek Android Gradle."
+          BUILD_FILE=$(find extracted_project -maxdepth 4 \( -name "build.gradle.kts" -o -name "build.gradle" \) | head -n 1)
+          if [ -z "$BUILD_FILE" ]; then
+            echo "File build.gradle / build.gradle.kts tidak ditemukan!"
             exit 1
           fi
-          PROJECT_DIR=$(dirname "$GRADLEW_PATH")
+          PROJECT_DIR=$(dirname "$BUILD_FILE")
           echo "Masuk ke folder proyek: $PROJECT_DIR"
           cd "$PROJECT_DIR"
-          chmod +x gradlew
-          ./gradlew assembleDebug
+          gradle assembleDebug --no-daemon
 
       - name: Upload APK ke Artifacts
         uses: actions/upload-artifact@v4
