@@ -19,9 +19,6 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Ekstrak file ZIP otomatis
         run: |
           mkdir -p extracted_project
@@ -34,7 +31,11 @@ jobs:
           unzip -o "$ZIP_FILE" -d extracted_project
 
       - name: Build Debug APK
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
         run: |
+          yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null 2>&1 || true
           GRADLEW_PATH=$(find extracted_project -name "gradlew" | head -n 1)
           if [ -z "$GRADLEW_PATH" ]; then
             echo "File gradlew tidak ditemukan di dalam zip! Pastikan isi zip adalah proyek Android Gradle."
